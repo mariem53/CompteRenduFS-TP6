@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Tâches</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <h1>Tâches</h1>
+
+  <ul id="task-list">
+    <% tasks.forEach(task => { %>
+      <li data-id="<%= task.id %>">
+        <%= task.title %> - <%= task.done ? '✅' : '❌' %>
+        <button class="toggle">Toggle</button>
+        <button class="delete">Supprimer</button>
+      </li>
+    <% }) %>
+  </ul>
+
+  <h2>Ajouter une tâche</h2>
+  <form id="task-form">
+    <input type="text" name="title" id="title" placeholder="Titre" required>
+    <button type="submit">Ajouter</button>
+  </form>
+
+  <p><a href="/">Retour à l'accueil</a></p>
+
+  <script>
+  // JS simple pour appeler l'API (fetch)
+  async function api(method, url, body) {
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    return res;
+  }
+
+  document.getElementById('task-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = document.getElementById('title').value.trim();
+    if (!title) return alert('Titre requis');
+    const res = await api('POST', '/api/tasks', { title });
+    if (res.ok) location.reload();
+    else {
+      const err = await res.json();
+      alert(err.error || 'Erreur');
+    }
+  });
+
+  // délégation pour toggle/delete
+  document.getElementById('task-list').addEventListener('click', async (e) => {
+    const li = e.target.closest('li');
+    if (!li) return;
+    const id = li.dataset.id;
+    if (e.target.classList.contains('toggle')) {
+      // récupérer l'état actuel (ici affichage), on inverse
+      const done = li.textContent.includes('✅') ? false : true;
+      await api('PUT', '/api/tasks/' + id, { done });
+      location.reload();
+    }
+    if (e.target.classList.contains('delete')) {
+      await api('DELETE', '/api/tasks/' + id);
+      location.reload();
+    }
+  });
+  </script>
+</body>
+</html>
